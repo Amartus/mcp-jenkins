@@ -285,6 +285,66 @@ class Jenkins:
         )
         return response.json()
 
+    def get_build_artifact(self, *, fullname: str, number: int, artifact: str) -> bytes:
+        """Download a build artifact as bytes.
+
+        Args:
+            fullname: The fullname of the job.
+            number: The build number.
+            artifact: The relative path of the artifact.
+
+        Returns:
+            The artifact content as bytes.
+        """
+        folder, name = self._parse_fullname(fullname)
+        response = self.request(
+            'GET',
+            rest_endpoint.BUILD_ARTIFACT(folder=folder, name=name, number=number, artifact=artifact),
+        )
+        return response.content
+
+    def get_views(self) -> list[dict]:
+        """Get all views from Jenkins.
+
+        Returns:
+            A list of view dictionaries containing name and url.
+        """
+        response = self.request('GET', rest_endpoint.VIEWS)
+        return response.json().get('views', [])
+
+    def get_view_items(
+        self, *, view_name: str, folder_depth: int | None = None, folder_depth_per_request: int = 10
+    ) -> list[ItemType]:
+        """Get items belonging to a specific view.
+
+        Args:
+            view_name: The name of the view.
+            folder_depth: The maximum depth of folders to traverse. If None, traverses all levels.
+            folder_depth_per_request: The depth of folders to request per API call.
+
+        Returns:
+            A list of ItemType objects belonging to the view.
+        """
+        query = reduce(lambda q, _: f'jobs[url,color,name,{q}]', range(folder_depth_per_request), 'jobs')
+        response = self.request('GET', rest_endpoint.VIEW_ITEMS(view_name=view_name, query=query))
+
+        items = []
+
+        item_stack = [(0, [], response.json().get('jobs', []))]
+        for level, path, level_items in item_stack:
+            current_items = level_items if isinstance(level_items, list) else [level_items]
+
+            for item in current_items:
+                job_path = path + [item['name']]
+                item.setdefault('fullname', '/'.join(job_path))
+                items.append(serialize_item(item))
+
+                children = item.get('jobs')
+                if isinstance(children, list) and (folder_depth is None or level < folder_depth):
+                    item_stack.append((level + 1, job_path, children))
+
+        return items
+
     def get_running_builds(self) -> list[Build]:
         """Get all running builds across all nodes.
 

@@ -95,3 +95,26 @@ async def build_item(
         The queue item number of the item.
     """
     return jenkins(ctx).build_item(fullname=fullname, build_type=build_type, params=params)
+
+
+@mcp.tool(tags=['read'])
+async def get_all_views(ctx: Context) -> list[dict]:
+    """Get all views from Jenkins
+
+    Returns:
+        A list of views
+    """
+    return jenkins(ctx).get_views()
+
+
+@mcp.tool(tags=['read'])
+async def get_view_items(ctx: Context, view_name: str) -> list[dict]:
+    """Get items belonging to a specific view in Jenkins
+
+    Args:
+        view_name: The name of the view
+
+    Returns:
+        A list of items in the view
+    """
+    return [item.model_dump(exclude_none=True) for item in jenkins(ctx).get_view_items(view_name=view_name)]

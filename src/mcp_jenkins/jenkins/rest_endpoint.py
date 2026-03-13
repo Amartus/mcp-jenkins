@@ -33,4 +33,8 @@ BUILD = RestEndpoint('{folder}job/{name}/{number}/api/json?depth={depth}')
 BUILD_CONSOLE_OUTPUT = RestEndpoint('{folder}job/{name}/{number}/consoleText')
 BUILD_STOP = RestEndpoint('{folder}job/{name}/{number}/stop')
 BUILD_REPLAY = RestEndpoint('{folder}job/{name}/{number}/replay')
+BUILD_ARTIFACT = RestEndpoint('{folder}job/{name}/{number}/artifact/{artifact}')
+
+VIEWS = RestEndpoint('api/json?tree=views[name,url]')
+VIEW_ITEMS = RestEndpoint('view/{view_name}/api/json?tree={query}')
 BUILD_TEST_REPORT = RestEndpoint('{folder}job/{name}/{number}/testReport/api/json?depth={depth}')

@@ -1,3 +1,5 @@
+import os
+
 from fastmcp import Context
 
 from mcp_jenkins.core.lifespan import jenkins
@@ -94,3 +96,32 @@ async def stop_build(ctx: Context, fullname: str, number: int) -> None:
         number: The number of the build to stop
     """
     return jenkins(ctx).stop_build(fullname=fullname, number=number)
+
+
+@mcp.tool(tags=['write'])
+async def save_build_artifact(
+    ctx: Context,
+    fullname: str,
+    number: int,
+    artifact_path: str,
+    save_path: str,
+) -> str:
+    """Download a build artifact from Jenkins and save it to disk
+
+    Args:
+        fullname: The fullname of the job
+        number: The number of the build
+        artifact_path: The relative path of the artifact in Jenkins (e.g., 'report.zip')
+        save_path: The full local path where to save the file (e.g., '/tmp/report.zip')
+
+    Returns:
+        The absolute path where the file was saved
+    """
+    artifact_bytes = jenkins(ctx).get_build_artifact(fullname=fullname, number=number, artifact=artifact_path)
+
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+
+    with open(save_path, 'wb') as f:
+        f.write(artifact_bytes)
+
+    return os.path.abspath(save_path)
