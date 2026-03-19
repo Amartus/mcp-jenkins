@@ -1,4 +1,6 @@
 import os
+import re
+from typing import Literal
 
 from fastmcp import Context
 
@@ -68,6 +70,47 @@ async def get_build_console_output(ctx: Context, fullname: str, number: int | No
         number = jenkins(ctx).get_item(fullname=fullname, depth=1).lastBuild.number
 
     return jenkins(ctx).get_build_console_output(fullname=fullname, number=number)
+
+
+@mcp.tool(tags=['read'])
+async def get_build_logs(
+    ctx: Context,
+    fullname: str,
+    number: int | None = None,
+    pattern: str | None = None,
+    limit: int = 1000,
+    seq: Literal['asc', 'desc'] = 'asc',
+) -> str:
+    """Get filtered build logs from Jenkins with pattern matching, line limiting, and ordering
+
+    This is an enhanced version of get_build_console_output that supports filtering
+    log lines by regex pattern, limiting the number of returned lines, and controlling
+    the order of results.
+
+    Args:
+        fullname: The fullname of the job
+        number: The number of the build, if None, get the last build
+        pattern: A regex pattern to filter log lines (only matching lines are returned)
+        limit: The maximum number of lines to return (default: 1000)
+        seq: Order of log lines - 'asc' for oldest first, 'desc' for newest first
+
+    Returns:
+        The filtered build logs as a string
+    """
+    if number is None:
+        number = jenkins(ctx).get_item(fullname=fullname, depth=1).lastBuild.number
+
+    output = jenkins(ctx).get_build_console_output(fullname=fullname, number=number)
+
+    result = []
+    lines = output.split('\n')
+    for line in lines if seq == 'asc' else reversed(lines):
+        if pattern is None or re.search(pattern, line):
+            result.append(line)
+        if len(result) >= limit:
+            break
+
+    return '\n'.join(result if seq == 'asc' else list(reversed(result)))
 
 
 @mcp.tool(tags=['read'])
